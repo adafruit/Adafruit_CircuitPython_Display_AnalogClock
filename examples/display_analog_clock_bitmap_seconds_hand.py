@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 EeBbHh
 # SPDX-License-Identifier: MIT
 import math
+import sys
 import time
 
 import adafruit_gc9a01a
@@ -10,16 +11,24 @@ import board
 import busio
 import displayio
 import fourwire
+import supervisor
 
 from adafruit_display_analogclock import AnalogClock
 
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 spi = busio.SPI(clock=board.SCK, MOSI=board.MOSI)
 tft_cs = board.TX
 tft_dc = board.RX
 display_bus = fourwire.FourWire(spi, command=tft_dc, chip_select=tft_cs, reset=None)
 display = adafruit_gc9a01a.GC9A01A(display_bus, width=240, height=240, rotation=0)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 clock = AnalogClock(
     "green_hour_hand.bmp",
     "green_minute_hand.bmp",
